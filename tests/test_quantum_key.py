@@ -213,5 +213,46 @@ class TestQuantumKey(unittest.TestCase):
             {plaintext & 0xF: 1.0},
         )
 
+    def test_multiple_plaintexts_all_keys(self):
+        plaintexts = [
+            0b00000000,
+            0b11111111,
+            0b10101010,
+            0b01010101,
+            0b10110010,
+        ]
+
+        for plaintext in plaintexts:
+            with self.subTest(plaintext=f"{plaintext:08b}"):
+
+                key_register = QuantumFloat(8)
+                h(key_register)
+
+                left, right = quantum_encrypt_with_key(
+                    plaintext,
+                    key_register,
+                )
+
+                distribution = multi_measurement(
+                    [key_register, left, right]
+                )
+
+                self.assertEqual(len(distribution), 256)
+
+                for (key, left_value, right_value), probability in distribution.items():
+
+                    ciphertext = (left_value << 4) | right_value
+
+                    self.assertEqual(
+                        ciphertext,
+                        encrypt(plaintext, key),
+                    )
+
+                    self.assertAlmostEqual(
+                        probability,
+                        1 / 256,
+                        delta=1e-6,
+                    )
+
 if __name__ == "__main__":
     unittest.main()
